@@ -5,11 +5,11 @@ import { THEME } from '../theme';
 import { formatUptime, overallStateStyle } from '../utils/format';
 
 function levelBadgeColors(level) {
-  if (level === 'emergency') return { bg: THEME.errBg, fg: THEME.errFg };
-  if (level === 'caution' || level === 'device_issue') {
-    return { bg: THEME.warnBg, fg: THEME.warnFg };
+  if (level === 'emergency') return { bg: THEME.errBg, fg: THEME.errFg, dot: THEME.errSolid };
+  if (level === 'caution' || level === 'device_issue' || level === 'anomaly_check') {
+    return { bg: THEME.warnBg, fg: THEME.warnFg, dot: THEME.amber };
   }
-  return { bg: THEME.mutedBg, fg: THEME.mutedFg };
+  return { bg: THEME.mutedBg, fg: THEME.mutedFg, dot: THEME.textSubtle };
 }
 
 export default function AlertsEventsScreen({ telemetry, events }) {
@@ -20,14 +20,16 @@ export default function AlertsEventsScreen({ telemetry, events }) {
   return (
     <View>
       <Card
-        title="Active Alert Summary"
-        subtitle="Current helmet state"
+        kicker="SAFETY DISPATCH"
+        title="Active Helmet Status"
         chipLabel={stateStyle.label}
-        chipColors={{ bg: stateStyle.bg, fg: stateStyle.fg }}
+        chipColors={{ bg: stateStyle.bg, fg: stateStyle.fg, dot: stateStyle.solid }}
+        accentColor={stateStyle.solid}
       >
         {activeAlerts.length === 0 ? (
           <Text style={styles.okNote}>
-            No active emergencies or environmental warnings. Local monitoring continues on helmet.
+            No active SOS, fall escalation, or heat warnings. Local buzzer and RGB safety
+            indicators are standing by.
           </Text>
         ) : (
           activeAlerts.map((msg, idx) => (
@@ -40,28 +42,32 @@ export default function AlertsEventsScreen({ telemetry, events }) {
       </Card>
 
       <Card
-        title="Device Event Timeline"
-        subtitle="Stamped by helmet uptime"
-        chipLabel={`${events.length} events`}
+        kicker="RAM CIRCULAR LOG"
+        title="Event Timeline"
+        subtitle="Stamped by helmet uptime clock"
+        chipLabel={`${events.length} logged`}
       >
         {events.length === 0 ? (
-          <Text style={styles.emptyText}>No events recorded yet.</Text>
+          <Text style={styles.emptyText}>No device events recorded yet.</Text>
         ) : (
           events.map((ev, idx) => {
             const c = levelBadgeColors(ev.level);
+            const isLast = idx === events.length - 1;
             return (
               <View
                 key={`${ev.uptime_seconds}-${ev.code}-${idx}`}
-                style={[
-                  styles.timelineRow,
-                  idx === events.length - 1 && styles.timelineRowLast,
-                ]}
+                style={styles.timelineItem}
               >
-                <Text style={styles.timeCol}>{formatUptime(ev.uptime_seconds)}</Text>
-                <View style={styles.timelineBody}>
-                  <View style={styles.timelineTop}>
+                <View style={styles.railCol}>
+                  <View style={[styles.railDot, { backgroundColor: c.dot }]} />
+                  {!isLast ? <View style={styles.railLine} /> : null}
+                </View>
+
+                <View style={[styles.timelineBody, isLast && styles.timelineBodyLast]}>
+                  <View style={styles.timelineHeader}>
                     <StatusChip label={(ev.level || 'info').toUpperCase()} bg={c.bg} fg={c.fg} />
                     <Text style={styles.evCode}>{ev.code || 'event'}</Text>
+                    <Text style={styles.timeBadge}>{formatUptime(ev.uptime_seconds)}</Text>
                   </View>
                   <Text style={styles.evMsg}>{ev.message || ''}</Text>
                 </View>
@@ -75,12 +81,18 @@ export default function AlertsEventsScreen({ telemetry, events }) {
 }
 
 const styles = StyleSheet.create({
-  okNote: { fontSize: 13.5, color: THEME.textMuted, lineHeight: 19 },
+  okNote: { fontSize: 13, color: THEME.textMuted, lineHeight: 19 },
   activeAlertItem: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    paddingVertical: 6,
+    backgroundColor: '#FFF5F5',
+    borderColor: THEME.errBorder,
+    borderWidth: 1,
+    borderRadius: 7,
+    paddingHorizontal: 10,
+    paddingVertical: 9,
+    marginBottom: 6,
   },
   activeDot: {
     width: 8,
@@ -88,25 +100,57 @@ const styles = StyleSheet.create({
     borderRadius: 4,
     backgroundColor: THEME.errSolid,
   },
-  activeAlertText: { fontSize: 14, fontWeight: '700', color: THEME.errFg, flex: 1 },
+  activeAlertText: { fontSize: 13.5, fontWeight: '800', color: THEME.errFg, flex: 1 },
   emptyText: { fontSize: 13, color: THEME.textMuted },
-  timelineRow: {
+  timelineItem: {
     flexDirection: 'row',
-    gap: 12,
-    paddingVertical: 10,
-    borderBottomColor: '#F1F5F9',
+    gap: 10,
+  },
+  railCol: {
+    width: 14,
+    alignItems: 'center',
+    paddingTop: 6,
+  },
+  railDot: {
+    width: 9,
+    height: 9,
+    borderRadius: 4.5,
+  },
+  railLine: {
+    flex: 1,
+    width: 2,
+    backgroundColor: THEME.border,
+    marginTop: 4,
+  },
+  timelineBody: {
+    flex: 1,
+    paddingBottom: 14,
+    marginBottom: 4,
+    borderBottomColor: THEME.surfaceRecessed,
     borderBottomWidth: 1,
   },
-  timelineRowLast: { borderBottomWidth: 0, paddingBottom: 2 },
-  timeCol: {
-    fontFamily: 'monospace',
-    fontSize: 12,
-    color: THEME.textSubtle,
-    minWidth: 52,
-    paddingTop: 3,
+  timelineBodyLast: {
+    borderBottomWidth: 0,
+    paddingBottom: 2,
+    marginBottom: 0,
   },
-  timelineBody: { flex: 1, gap: 4 },
-  timelineTop: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  evCode: { fontSize: 11.5, color: THEME.textSubtle, fontFamily: 'monospace' },
-  evMsg: { fontSize: 13.5, color: THEME.text, lineHeight: 18 },
+  timelineHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 4,
+  },
+  evCode: {
+    flex: 1,
+    fontSize: 11.5,
+    color: THEME.textSubtle,
+    fontFamily: 'monospace',
+  },
+  timeBadge: {
+    fontFamily: 'monospace',
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: THEME.textMuted,
+  },
+  evMsg: { fontSize: 13.5, color: THEME.text, lineHeight: 18.5, fontWeight: '500' },
 });
