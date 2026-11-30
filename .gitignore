@@ -1,0 +1,6 @@
+# Build artifacts and generated dependencies
+*.bin
+*.elf
+mobile-app/node_modules/
+mobile-app/.expo/
+mobile-app/dist/

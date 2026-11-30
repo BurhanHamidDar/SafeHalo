@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SafeHalo Supervisor Dashboard</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div>
+        <h1 class="brand">SafeHalo</h1>
+        <p class="subtitle">Supervisor Local Dashboard (Prototype)</p>
+      </div>
+      <div class="conn-pill" id="conn-pill">Connecting...</div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="sos-banner" class="sos-banner hidden" role="alert">
+      <div class="sos-banner-text">
+        <strong id="sos-banner-title">SOS ACTIVE</strong>
+        <span id="sos-banner-sub">Manual emergency alert triggered on helmet. Verify worker immediately.</span>
+      </div>
+      <button id="ack-sos-btn" class="btn btn-danger" type="button">Acknowledge Alert</button>
+    </section>
+
+    <section class="card status-card">
+      <div class="status-header">
+        <div>
+          <div class="label">Overall Device State</div>
+          <div id="overall-badge" class="state-badge state-unknown">CONNECTING</div>
+        </div>
+        <div class="meta-right">
+          <div>Uptime: <strong id="uptime">--</strong></div>
+          <div>Phone link: <strong id="link-age">--</strong></div>
+        </div>
+      </div>
+      <div id="active-alerts" class="alert-list">Waiting for initial status...</div>
+    </section>
+
+    <div class="grid">
+      <section class="card">
+        <div class="card-head">
+          <h2>Environment</h2>
+          <span id="env-status" class="chip chip-muted">--</span>
+        </div>
+        <div class="kv-row">
+          <span>Sensor</span>
+          <strong id="env-model">--</strong>
+        </div>
+        <div class="kv-row">
+          <span>Ambient Temperature</span>
+          <strong id="env-temp" class="metric">--</strong>
+        </div>
+        <div class="kv-row">
+          <span>Relative Humidity</span>
+          <strong id="env-hum">--</strong>
+        </div>
+        <div class="kv-row">
+          <span>Pressure</span>
+          <strong id="env-press">--</strong>
+        </div>
+        <div class="kv-row">
+          <span>Last Reading Age</span>
+          <span id="env-age">--</span>
+        </div>
+        <p class="note">Ambient air reading only — not body temperature or WBGT.</p>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>Motion (MPU6050)</h2>
+          <span id="mpu-status" class="chip chip-muted">--</span>
+        </div>
+        <div class="kv-row">
+          <span>Motion State</span>
+          <strong id="mpu-state" class="metric">--</strong>
+        </div>
+        <div class="kv-row">
+          <span>Accel Magnitude</span>
+          <strong id="mpu-mag">--</strong>
+        </div>
+        <div class="kv-row">
+          <span>Accel (X, Y, Z)</span>
+          <span id="mpu-accel" class="mono">--</span>
+        </div>
+        <div class="kv-row">
+          <span>Gyro (X, Y, Z)</span>
+          <span id="mpu-gyro" class="mono">--</span>
+        </div>
+        <div class="kv-row">
+          <span>Gyro Calibration</span>
+          <span id="mpu-cal">--</span>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>Pulse &amp; SpO2 (MAX30102)</h2>
+          <span id="max-status" class="chip chip-muted">--</span>
+        </div>
+        <div class="kv-row">
+          <span>Module State</span>
+          <strong id="max-quality">--</strong>
+        </div>
+        <div class="kv-row">
+          <span>Pulse Rate</span>
+          <strong id="max-hr" class="metric">--</strong>
+        </div>
+        <div class="kv-row">
+          <span>SpO2 Estimate</span>
+          <strong id="max-spo2" class="metric">--</strong>
+        </div>
+        <div class="kv-row">
+          <span>Skin Contact</span>
+          <span id="max-contact">--</span>
+        </div>
+        <p class="note">Optional module. Prototype estimates only — not for clinical diagnosis.</p>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>Actuators &amp; Device Health</h2>
+          <span id="fw-version" class="chip chip-muted">--</span>
+        </div>
+        <div class="kv-row">
+          <span>RGB Indicator</span>
+          <strong id="act-led">--</strong>
+        </div>
+        <div class="kv-row">
+          <span>Local Buzzer</span>
+          <strong id="act-buzzer">--</strong>
+        </div>
+        <div class="kv-row">
+          <span>Cooling Fans</span>
+          <strong id="act-fans">--</strong>
+        </div>
+        <div class="kv-row">
+          <span>Fan / Caution Temp (20-50 C)</span>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <input id="temp-thresh-input" type="number" min="20" max="50" step="0.5" style="width:72px;padding:6px;border:1px solid #d1d5db;border-radius:6px;">
+            <button id="temp-thresh-btn" class="btn btn-secondary btn-sm" type="button">Set</button>
+          </div>
+        </div>
+        <div class="kv-row">
+          <span>Battery</span>
+          <span>Not monitored</span>
+        </div>
+        <div class="kv-row">
+          <span>Wi-Fi AP / Clients</span>
+          <span id="wifi-info">--</span>
+        </div>
+      </section>
+    </div>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Recent Events (Device Uptime)</h2>
+        <span id="event-count" class="chip chip-muted">0</span>
+      </div>
+      <ul id="events-list" class="events-list">
+        <li class="event-empty">No events loaded yet.</li>
+      </ul>
+    </section>
+
+    <footer class="footer">
+      <strong>Prototype Safety Notice:</strong> SafeHalo is an educational early-warning prototype over local Wi-Fi (no internet required). It is not certified PPE or a medical device and cannot diagnose heat illness or guarantee fall detection. Remote dashboard alerts work only while connected to the SafeHalo Wi-Fi network; local buzzer and LED alarms operate independently.
+    </footer>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>
