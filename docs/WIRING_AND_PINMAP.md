@@ -156,3 +156,15 @@ Wire this power chain in exact left-to-right order:
 | Buzzer just clicks ("tik-tik") | Wrong buzzer mode or loose `D5` wire | Confirm `I/O -> D5`, `VCC -> 3V3`; firmware uses `tone()` (toggle with `'z'` in Serial if needed) |
 | Fan won't turn on | Missing common ground between `HW-517 GND` and NodeMCU `GND`, or `MT3608` switched off | Tie `HW-517 GND` and `VIN-` to NodeMCU `GND`; verify `5 V` on `MT3608 VOUT+` |
 | NodeMCU Wi-Fi drops / reboots on battery | Battery low (`< 3.7 V`) or USB + `VIN` connected together | Charge 18650 fully (with rocker switch **OFF**) and never plug USB while `VIN` is powered |
+
+---
+
+## 5. Physical Helmet Mounting Plan (Removable Mounts Only)
+
+![SafeHalo Helmet Mounting Diagram](../hardware/diagrams/helmet_mounting_diagram.jpg)
+
+- **Top Crown:** `MPU6050` mounted flat & rigidly with double-sided foam tape.
+- **Front Brim:** `BMP280` under visor in open air (away from rear electronics heat & fan airflow); `HW-478` RGB LED on front upper rim.
+- **Right Side Rim:** Red `SOS` push button on lower thumb-reach edge; passive buzzer near ear facing outward.
+- **Rear Shell:** `NodeMCU + HW-517` on insulated foam pad with Velcro strap; insulated power pod (`18650 + TP4056 + MT3608 + SPST Switch`) below it with accessible USB/switch; **2× 5 V neck fans** symmetrically along the lower rear neck rim facing out/down.
+- **No Drilling / No Cutting:** Use double-sided foam tape, Velcro straps, zip-ties, and heat-shrink tubing only.
