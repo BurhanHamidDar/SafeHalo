@@ -34,6 +34,8 @@ import TelemetryScreen from './src/screens/TelemetryScreen';
 import AlertsEventsScreen from './src/screens/AlertsEventsScreen';
 import SystemSettingsScreen from './src/screens/SystemSettingsScreen';
 
+const APP_ICON = require('./assets/icon.png');
+
 const UNIT_TABS = [
   { id: 'overview', label: 'Overview' },
   { id: 'telemetry', label: 'Sensors' },
@@ -342,7 +344,7 @@ export default function App() {
               <Text style={styles.backBtnText}>‹ FLEET</Text>
             </Pressable>
           ) : (
-            <View style={styles.topMark} />
+            <Image source={APP_ICON} style={styles.topLogo} resizeMode="cover" />
           )}
           <View style={styles.topTitleWrap}>
             <Text style={styles.topTitle} numberOfLines={1}>
@@ -534,11 +536,12 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   topLeft: { flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 },
-  topMark: {
-    width: 4,
-    height: 26,
-    backgroundColor: THEME.amber,
-    borderRadius: 2,
+  topLogo: {
+    width: 30,
+    height: 30,
+    borderRadius: 7,
+    borderColor: THEME.darkBorder,
+    borderWidth: 1,
   },
   topTitleWrap: { flex: 1 },
   backBtn: {

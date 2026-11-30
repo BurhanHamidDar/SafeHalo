@@ -17,6 +17,7 @@ import { THEME } from '../theme';
 
 const SITE_HERO = require('../../assets/site-hero.jpg');
 const HELMET_UNIT = require('../../assets/helmet-unit.jpg');
+const APP_ICON = require('../../assets/icon.png');
 
 export default function LoginScreen({ cfg, onChangeCfg, onLogin }) {
   const [unitCode, setUnitCode] = useState('UNIT-01');
@@ -64,7 +65,7 @@ export default function LoginScreen({ cfg, onChangeCfg, onLogin }) {
               <View style={styles.heroBottom}>
                 <View style={styles.heroTitleCol}>
                   <View style={styles.brandRow}>
-                    <View style={styles.orangePipe} />
+                    <Image source={APP_ICON} style={styles.brandLogo} resizeMode="cover" />
                     <Text style={styles.brandTitle}>SAFEHALO</Text>
                   </View>
                   <Text style={styles.brandSub}>
@@ -229,7 +230,13 @@ const styles = StyleSheet.create({
   },
   heroTitleCol: { flex: 1 },
   brandRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 6 },
-  orangePipe: { width: 5, height: 28, backgroundColor: THEME.amber, borderRadius: 2 },
+  brandLogo: {
+    width: 36,
+    height: 36,
+    borderRadius: 8,
+    borderColor: 'rgba(245, 158, 11, 0.45)',
+    borderWidth: 1,
+  },
   brandTitle: {
     color: '#FFFFFF',
     fontSize: 31,
