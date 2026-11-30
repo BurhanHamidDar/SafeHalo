@@ -24,78 +24,34 @@ export function fmtNum(val, decimals, unit) {
 
 export function chipColorsForStatus(status) {
   if (status === 'connected') {
-    return { bg: THEME.okBg, fg: THEME.okFg, dot: THEME.okSolid };
+    return { bg: THEME.okBg, fg: THEME.okFg };
   }
   if (
     status === 'waiting_for_contact' ||
     status === 'poor_signal' ||
     status === 'initialising'
   ) {
-    return { bg: THEME.warnBg, fg: THEME.warnFg, dot: THEME.warnSolid };
+    return { bg: THEME.warnBg, fg: THEME.warnFg };
   }
   if (status === 'read_error' || status === 'data_invalid') {
-    return { bg: THEME.errBg, fg: THEME.errFg, dot: THEME.errSolid };
+    return { bg: THEME.errBg, fg: THEME.errFg };
   }
-  return { bg: THEME.mutedBg, fg: THEME.mutedFg, dot: THEME.textSubtle };
+  return { bg: THEME.mutedBg, fg: THEME.mutedFg };
 }
 
 export function overallStateStyle(level) {
   switch (level) {
     case 'normal':
-      return {
-        bg: THEME.okBg,
-        fg: THEME.okFg,
-        border: THEME.okBorder,
-        solid: THEME.okSolid,
-        label: 'NORMAL',
-      };
+      return { bg: THEME.okBg, fg: THEME.okFg, border: THEME.okBorder, label: 'NORMAL' };
     case 'caution':
-      return {
-        bg: THEME.warnBg,
-        fg: THEME.warnFg,
-        border: THEME.warnBorder,
-        solid: THEME.amberBright,
-        label: 'CAUTION',
-      };
+      return { bg: THEME.warnBg, fg: THEME.warnFg, border: THEME.warnBorder, label: 'CAUTION' };
     case 'device_issue':
-      return {
-        bg: THEME.warnBg,
-        fg: THEME.warnFg,
-        border: THEME.warnBorder,
-        solid: THEME.warnSolid,
-        label: 'DEVICE ISSUE',
-      };
+      return { bg: THEME.warnBg, fg: THEME.warnFg, border: THEME.warnBorder, label: 'DEVICE ISSUE' };
     case 'anomaly_check':
-      return {
-        bg: THEME.orangeSoft,
-        fg: '#9A3412',
-        border: '#FDBA74',
-        solid: THEME.amber,
-        label: 'WAKE CHECK',
-      };
+      return { bg: THEME.warnBg, fg: THEME.warnFg, border: THEME.warnBorder, label: 'ANOMALY CHECK' };
     case 'emergency':
-      return {
-        bg: THEME.errBg,
-        fg: THEME.errFg,
-        border: THEME.errBorder,
-        solid: THEME.errSolid,
-        label: 'EMERGENCY',
-      };
+      return { bg: THEME.errBg, fg: THEME.errFg, border: THEME.errBorder, label: 'EMERGENCY' };
     default:
-      return {
-        bg: THEME.mutedBg,
-        fg: THEME.mutedFg,
-        border: THEME.border,
-        solid: THEME.textSubtle,
-        label: 'STANDBY',
-      };
+      return { bg: THEME.mutedBg, fg: THEME.mutedFg, border: THEME.border, label: 'CONNECTING' };
   }
-}
-
-export function ledColorForState(ledState) {
-  if (!ledState) return THEME.textSubtle;
-  if (ledState.includes('red') || ledState.includes('anomaly')) return THEME.errSolid;
-  if (ledState.includes('yellow')) return THEME.amberBright;
-  if (ledState.includes('green')) return THEME.okSolid;
-  return THEME.textSubtle;
 }

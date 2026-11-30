@@ -1,18 +1,21 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
+import * as SplashScreen from 'expo-splash-screen';
 import { setAudioModeAsync, useAudioPlayer } from 'expo-audio';
 import {
   Alert,
-  Platform,
+  Animated,
+  Image,
   Pressable,
   SafeAreaView,
   ScrollView,
-  StatusBar as RNStatusBar,
   StyleSheet,
   Text,
   Vibration,
   View,
 } from 'react-native';
+
+SplashScreen.preventAutoHideAsync().catch(() => {});
 import { DEFAULT_CONFIG, DEFAULT_UNITS } from './src/config';
 import {
   acknowledgeUnitAlert,
@@ -20,7 +23,6 @@ import {
   setUnitCautionTemperature,
 } from './src/api';
 import { THEME } from './src/theme';
-import { HazardBar } from './src/components/StatusCards';
 import { TabIcon } from './src/components/NavIcons';
 import LoginScreen from './src/screens/LoginScreen';
 import FleetScreen from './src/screens/FleetScreen';
@@ -37,9 +39,11 @@ const UNIT_TABS = [
 ];
 
 export default function App() {
-  const [session, setSession] = useState(null);
+  const [showSplash, setShowSplash] = useState(true);
+  const splashOpacity = useRef(new Animated.Value(1)).current;
+  const [session, setSession] = useState(null); // null -> LoginScreen
   const [units, setUnits] = useState(DEFAULT_UNITS);
-  const [selectedUnitId, setSelectedUnitId] = useState(null);
+  const [selectedUnitId, setSelectedUnitId] = useState(null); // null -> FleetScreen
   const [activeTab, setActiveTab] = useState('overview');
   const [cfg, setCfg] = useState(DEFAULT_CONFIG);
 
@@ -58,6 +62,18 @@ export default function App() {
   const lastCautionCountRef = useRef(0);
   const tempInputEditedRef = useRef(false);
   const inFlightRef = useRef(false);
+
+  useEffect(() => {
+    SplashScreen.hideAsync().catch(() => {});
+    const holdTimer = setTimeout(() => {
+      Animated.timing(splashOpacity, {
+        toValue: 0,
+        duration: 280,
+        useNativeDriver: true,
+      }).start(() => setShowSplash(false));
+    }, 1100);
+    return () => clearTimeout(holdTimer);
+  }, [splashOpacity]);
 
   useEffect(() => {
     setAudioModeAsync({
@@ -152,16 +168,15 @@ export default function App() {
     return () => clearInterval(id);
   }, [poll, cfg.pollIntervalMs, session]);
 
-  const emergencyUnit =
-    units.find((u) => {
-      const st = telemetryByUnit[u.id] && telemetryByUnit[u.id].status;
-      return st && st.alerts && (st.alerts.sos_active || st.alerts.possible_fall_active);
-    }) || null;
+  // Identify highest-priority emergency across all helmets in the fleet
+  const emergencyUnit = units.find((u) => {
+    const st = telemetryByUnit[u.id] && telemetryByUnit[u.id].status;
+    return st && st.alerts && (st.alerts.sos_active || st.alerts.possible_fall_active);
+  }) || null;
 
-  const emergencyStatus =
-    emergencyUnit && telemetryByUnit[emergencyUnit.id]
-      ? telemetryByUnit[emergencyUnit.id].status
-      : null;
+  const emergencyStatus = emergencyUnit && telemetryByUnit[emergencyUnit.id]
+    ? telemetryByUnit[emergencyUnit.id].status
+    : null;
   const emergencyActive = !!session && !!emergencyUnit;
 
   useEffect(() => {
@@ -216,10 +231,7 @@ export default function App() {
     if (!selectedUnit) return;
     const parsed = parseFloat(tempInput);
     if (Number.isNaN(parsed) || parsed < 20 || parsed > 50) {
-      Alert.alert(
-        'Invalid Threshold',
-        'Enter a prototype temperature between 20.0 °C and 50.0 °C.'
-      );
+      Alert.alert('Invalid Threshold', 'Enter a prototype temperature between 20.0 °C and 50.0 °C.');
       return;
     }
     setBusyAction(true);
@@ -251,6 +263,25 @@ export default function App() {
     setActiveTab('overview');
   };
 
+  if (showSplash) {
+    return (
+      <Animated.View style={[styles.splashRoot, { opacity: splashOpacity }]}>
+        <StatusBar style="light" />
+        <View style={styles.splashCenter}>
+          <Image
+            source={require('./assets/splash-icon.png')}
+            style={styles.splashLogo}
+            resizeMode="contain"
+          />
+        </View>
+        <View style={styles.splashFooter}>
+          <View style={styles.splashDivider} />
+          <Text style={styles.splashFooterText}>SUPERVISOR SAFETY MONITOR · PROTOTYPE</Text>
+        </View>
+      </Animated.View>
+    );
+  }
+
   if (!session) {
     return (
       <>
@@ -260,123 +291,104 @@ export default function App() {
           onChangeCfg={setCfg}
           onLogin={(info) => {
             setSession(info);
+            // Pre-select default unit name if edited on login screen
             if (info.unitLabel && info.unitLabel !== 'UNIT-01') {
               handleUpdateUnit('unit01', { name: info.unitLabel });
             }
-            setSelectedUnitId(null);
+            setSelectedUnitId(null); // Land on Fleet Multi-Helmet overview
           }}
         />
       </>
     );
   }
 
-  const androidTopPad =
-    Platform.OS === 'android' ? RNStatusBar.currentHeight || 24 : 0;
-
-  const anyOnline = units.some(
-    (u) => telemetryByUnit[u.id] && telemetryByUnit[u.id].status && !staleByUnit[u.id]
-  );
+  const anyOnline = units.some((u) => telemetryByUnit[u.id] && telemetryByUnit[u.id].status && !staleByUnit[u.id]);
   const connText = errorMsg
-    ? 'OFFLINE'
+    ? 'Offline'
     : anyOnline
       ? cfg.mode === 'firebase'
-        ? 'CLOUD LIVE'
-        : 'AP LIVE'
-      : 'SYNCING';
-
-  const connDotColor = errorMsg
-    ? '#FCA5A5'
-    : anyOnline
-      ? '#4ADE80'
-      : THEME.amberBright;
+        ? 'Cloud Live'
+        : 'AP Live'
+      : 'Syncing';
 
   return (
     <SafeAreaView style={styles.root}>
       <StatusBar style="light" />
 
-      <View style={[styles.topbar, { paddingTop: 10 + androidTopPad }]}>
+      <View style={styles.topbar}>
         <View style={styles.topLeft}>
           {selectedUnit ? (
             <Pressable
               style={styles.backBtn}
               onPress={() => setSelectedUnitId(null)}
             >
-              <Text style={styles.backBtnText}>‹ FLEET</Text>
+              <Text style={styles.backBtnText}>‹ Fleet</Text>
             </Pressable>
-          ) : (
-            <View style={styles.topMark} />
-          )}
-          <View style={styles.topTitleWrap}>
-            <Text style={styles.topTitle} numberOfLines={1}>
-              {selectedUnit ? selectedUnit.name : 'SAFEHALO'}
+          ) : null}
+          <View>
+            <Text style={styles.topTitle}>
+              {selectedUnit ? selectedUnit.name : 'SafeHalo Fleet'}
             </Text>
-            <Text style={styles.topSub} numberOfLines={1}>
+            <Text style={styles.topSub}>
               {selectedUnit
                 ? `${selectedUnit.assignee} • ${selectedUnit.zone}`
-                : `${units.length} helmet(s) • ${
-                    cfg.mode === 'firebase' ? 'Firebase RTDB' : 'Local AP'
-                  }`}
+                : `${units.length} helmet(s) • ${cfg.mode === 'firebase' ? 'Firebase RTDB' : 'Local AP'}`}
             </Text>
           </View>
         </View>
-
         <View
           style={[
             styles.connPill,
             {
               backgroundColor: errorMsg
-                ? '#7F1D1D'
+                ? THEME.errSolid
                 : anyOnline
-                  ? '#14532D'
-                  : THEME.darkElevated,
+                  ? '#15803D'
+                  : '#334155',
             },
           ]}
         >
-          <View style={[styles.connDot, { backgroundColor: connDotColor }]} />
           <Text style={styles.connPillText}>{connText}</Text>
         </View>
       </View>
 
       {emergencyActive && emergencyStatus ? (
-        <View style={styles.sosWrap}>
-          <HazardBar height={4} color={THEME.amberBright} />
-          <View style={styles.sosBanner}>
-            <Text style={styles.sosTitle}>
-              {emergencyStatus.alerts.sos_active
-                ? `EMERGENCY SOS — ${emergencyUnit.name}`
-                : `POSSIBLE FALL — ${emergencyUnit.name}`}
-            </Text>
-            <Text style={styles.sosSub}>
-              {emergencyUnit.assignee} ({emergencyUnit.zone}):{' '}
-              {emergencyStatus.alerts.sos_active
-                ? 'Manual SOS button pressed. Check worker immediately.'
-                : 'Sudden movement + no response detected. Verify with worker.'}
-            </Text>
-            <View style={styles.sosActions}>
-              {selectedUnitId !== emergencyUnit.id ? (
-                <Pressable
-                  style={styles.openUnitBtn}
-                  onPress={() => handleOpenUnit(emergencyUnit.id, 'overview')}
-                >
-                  <Text style={styles.openUnitBtnText}>Open Helmet</Text>
-                </Pressable>
-              ) : null}
+        <View style={styles.sosBanner}>
+          <Text style={styles.sosTitle}>
+            {emergencyStatus.alerts.sos_active
+              ? `SOS ACTIVE — ${emergencyUnit.name}`
+              : `POSSIBLE FALL — ${emergencyUnit.name}`}
+          </Text>
+          <Text style={styles.sosSub}>
+            {emergencyUnit.assignee} ({emergencyUnit.zone}):{' '}
+            {emergencyStatus.alerts.sos_active
+              ? 'Manual emergency alert triggered. Verify immediately.'
+              : 'Sudden movement + no response detected. Verify with worker.'}
+          </Text>
+          <View style={styles.sosActions}>
+            {selectedUnitId !== emergencyUnit.id ? (
               <Pressable
-                style={[styles.ackBtn, busyAction && styles.btnDisabled]}
-                disabled={busyAction}
-                onPress={handleAckEmergency}
+                style={styles.openUnitBtn}
+                onPress={() => handleOpenUnit(emergencyUnit.id, 'overview')}
               >
-                <Text style={styles.ackBtnText}>Acknowledge</Text>
+                <Text style={styles.openUnitBtnText}>Open Helmet</Text>
               </Pressable>
-              <Pressable
-                style={styles.muteBtn}
-                onPress={() => setAlarmMuted((m) => !m)}
-              >
-                <Text style={styles.muteBtnText}>
-                  {alarmMuted ? 'Unmute' : 'Silence'}
-                </Text>
-              </Pressable>
-            </View>
+            ) : null}
+            <Pressable
+              style={[styles.ackBtn, busyAction && styles.btnDisabled]}
+              disabled={busyAction}
+              onPress={handleAckEmergency}
+            >
+              <Text style={styles.ackBtnText}>Acknowledge</Text>
+            </Pressable>
+            <Pressable
+              style={styles.muteBtn}
+              onPress={() => setAlarmMuted((m) => !m)}
+            >
+              <Text style={styles.muteBtnText}>
+                {alarmMuted ? 'Unmute' : 'Silence'}
+              </Text>
+            </Pressable>
           </View>
         </View>
       ) : null}
@@ -434,7 +446,7 @@ export default function App() {
         <View style={styles.tabBar}>
           {UNIT_TABS.map((tab) => {
             const active = activeTab === tab.id;
-            const color = active ? THEME.amberBright : '#7C8594';
+            const color = active ? THEME.amber : THEME.textSubtle;
             const unitAlerts = (selectedTelemetry && selectedTelemetry.alerts) || {};
             return (
               <Pressable
@@ -442,7 +454,6 @@ export default function App() {
                 style={styles.tabItem}
                 onPress={() => setActiveTab(tab.id)}
               >
-                {active ? <View style={styles.tabActiveLine} /> : null}
                 <TabIcon name={tab.id} color={color} />
                 <Text style={[styles.tabLabel, active && styles.tabLabelActive]}>
                   {tab.label}
@@ -458,7 +469,7 @@ export default function App() {
       ) : (
         <View style={styles.fleetFooterBar}>
           <Pressable style={styles.fleetFooterBtn} onPress={handleTestSound}>
-            <Text style={styles.fleetFooterText}>Test Siren</Text>
+            <Text style={styles.fleetFooterText}>Test Siren Sound</Text>
           </Pressable>
           <Pressable
             style={styles.fleetFooterBtn}
@@ -470,11 +481,11 @@ export default function App() {
             }
           >
             <Text style={styles.fleetFooterText}>
-              Mode: {cfg.mode === 'firebase' ? 'Cloud' : 'Local AP'}
+              Switch to {cfg.mode === 'firebase' ? 'Local AP' : 'Firebase'}
             </Text>
           </Pressable>
           <Pressable style={styles.fleetFooterBtn} onPress={handleLogout}>
-            <Text style={[styles.fleetFooterText, { color: '#FCA5A5' }]}>Sign Out</Text>
+            <Text style={[styles.fleetFooterText, { color: THEME.errFg }]}>Sign Out</Text>
           </Pressable>
         </View>
       )}
@@ -487,46 +498,28 @@ const styles = StyleSheet.create({
   topbar: {
     backgroundColor: THEME.dark,
     paddingHorizontal: 14,
-    paddingBottom: 12,
+    paddingVertical: 12,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     borderBottomColor: THEME.darkBorder,
     borderBottomWidth: 1,
-    gap: 10,
+    gap: 8,
   },
   topLeft: { flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 },
-  topMark: {
-    width: 4,
-    height: 26,
-    backgroundColor: THEME.amber,
-    borderRadius: 2,
-  },
-  topTitleWrap: { flex: 1 },
   backBtn: {
     backgroundColor: THEME.darkElevated,
     borderColor: THEME.darkBorder,
     borderWidth: 1,
     borderRadius: 6,
     paddingHorizontal: 10,
-    paddingVertical: 7,
+    paddingVertical: 6,
   },
-  backBtnText: { color: THEME.amberBright, fontSize: 11.5, fontWeight: '900', letterSpacing: 0.6 },
-  topTitle: { color: '#FFFFFF', fontSize: 16.5, fontWeight: '900', letterSpacing: 0.6 },
+  backBtnText: { color: THEME.amberBright, fontSize: 13, fontWeight: '800' },
+  topTitle: { color: '#FFFFFF', fontSize: 17, fontWeight: '800', letterSpacing: 0.2 },
   topSub: { color: '#94A3B8', fontSize: 11.5, marginTop: 1 },
-  connPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 5,
-    borderColor: THEME.darkBorder,
-    borderWidth: 1,
-  },
-  connDot: { width: 7, height: 7, borderRadius: 3.5 },
-  connPillText: { color: '#FFFFFF', fontSize: 10.5, fontWeight: '800', letterSpacing: 0.6 },
-  sosWrap: { backgroundColor: THEME.errSolid },
+  connPill: { paddingHorizontal: 11, paddingVertical: 5, borderRadius: 999 },
+  connPillText: { color: '#FFFFFF', fontSize: 11.5, fontWeight: '700' },
   sosBanner: {
     backgroundColor: THEME.errSolid,
     paddingHorizontal: 14,
@@ -535,7 +528,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 2,
     gap: 5,
   },
-  sosTitle: { color: '#FFFFFF', fontSize: 15, fontWeight: '900', letterSpacing: 0.4 },
+  sosTitle: { color: '#FFFFFF', fontSize: 15.5, fontWeight: '800', letterSpacing: 0.3 },
   sosSub: { color: '#FEE2E2', fontSize: 12.5, lineHeight: 17 },
   sosActions: { flexDirection: 'row', gap: 8, marginTop: 4 },
   openUnitBtn: {
@@ -545,7 +538,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     alignItems: 'center',
   },
-  openUnitBtnText: { color: THEME.dark, fontWeight: '900', fontSize: 12.5 },
+  openUnitBtnText: { color: THEME.dark, fontWeight: '800', fontSize: 13 },
   ackBtn: {
     flex: 1.1,
     backgroundColor: '#FFFFFF',
@@ -553,7 +546,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     alignItems: 'center',
   },
-  ackBtnText: { color: THEME.errFg, fontWeight: '900', fontSize: 12.5 },
+  ackBtnText: { color: THEME.errFg, fontWeight: '800', fontSize: 13 },
   muteBtn: {
     flex: 0.85,
     backgroundColor: '#7F1D1D',
@@ -563,37 +556,29 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     alignItems: 'center',
   },
-  muteBtnText: { color: '#FFFFFF', fontWeight: '800', fontSize: 12.5 },
+  muteBtnText: { color: '#FFFFFF', fontWeight: '700', fontSize: 12.5 },
   btnDisabled: { opacity: 0.6 },
-  scrollContent: { padding: 14, paddingBottom: 22 },
+  scrollContent: { padding: 14, paddingBottom: 20 },
   tabBar: {
     flexDirection: 'row',
-    backgroundColor: THEME.dark,
-    borderTopColor: THEME.darkBorder,
+    backgroundColor: '#FFFFFF',
+    borderTopColor: THEME.border,
     borderTopWidth: 1,
-    paddingBottom: Platform.OS === 'ios' ? 14 : 10,
+    paddingTop: 8,
+    paddingBottom: 10,
   },
   tabItem: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingTop: 9,
     gap: 4,
     position: 'relative',
   },
-  tabActiveLine: {
-    position: 'absolute',
-    top: 0,
-    left: '22%',
-    right: '22%',
-    height: 2.5,
-    backgroundColor: THEME.amber,
-  },
-  tabLabel: { fontSize: 10.5, fontWeight: '700', color: '#7C8594' },
-  tabLabelActive: { color: THEME.amberBright, fontWeight: '800' },
+  tabLabel: { fontSize: 11, fontWeight: '700', color: THEME.textSubtle },
+  tabLabelActive: { color: THEME.amber },
   alertBadgeDot: {
     position: 'absolute',
-    top: 6,
+    top: 0,
     right: '26%',
     width: 8,
     height: 8,
@@ -602,8 +587,8 @@ const styles = StyleSheet.create({
   },
   fleetFooterBar: {
     flexDirection: 'row',
-    backgroundColor: THEME.dark,
-    borderTopColor: THEME.darkBorder,
+    backgroundColor: '#FFFFFF',
+    borderTopColor: THEME.border,
     borderTopWidth: 1,
     paddingVertical: 10,
     paddingHorizontal: 10,
@@ -611,12 +596,46 @@ const styles = StyleSheet.create({
   },
   fleetFooterBtn: {
     flex: 1,
-    backgroundColor: THEME.darkElevated,
-    borderColor: THEME.darkBorder,
+    backgroundColor: THEME.surfaceMuted,
+    borderColor: THEME.border,
     borderWidth: 1,
-    borderRadius: 6,
-    paddingVertical: 10,
+    borderRadius: 8,
+    paddingVertical: 9,
     alignItems: 'center',
   },
-  fleetFooterText: { color: '#E2E8F0', fontSize: 11.5, fontWeight: '800' },
+  fleetFooterText: { color: THEME.text, fontSize: 12, fontWeight: '700' },
+  splashRoot: {
+    flex: 1,
+    backgroundColor: '#131C2D',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 48,
+    paddingHorizontal: 24,
+  },
+  splashCenter: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    width: '100%',
+  },
+  splashLogo: {
+    width: 280,
+    height: 280,
+  },
+  splashFooter: {
+    alignItems: 'center',
+    gap: 10,
+  },
+  splashDivider: {
+    width: 48,
+    height: 3,
+    borderRadius: 2,
+    backgroundColor: THEME.amberBright,
+  },
+  splashFooterText: {
+    color: '#94A3B8',
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 1.4,
+  },
 });

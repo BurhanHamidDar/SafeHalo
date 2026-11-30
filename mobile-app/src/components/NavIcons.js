@@ -1,61 +1,57 @@
 import React from 'react';
 import { View } from 'react-native';
 
-// Precision geometric vector icons built with View primitives
+// Minimal geometric vector-style icons built from Views (zero font loading issues)
 export function TabIcon({ name, color }) {
   if (name === 'overview') {
-    // Safety helmet dome + brim profile
+    // Helmet dome + brim silhouette
     return (
-      <View style={{ width: 22, height: 18, alignItems: 'center', justifyContent: 'flex-end' }}>
+      <View style={{ width: 20, height: 18, alignItems: 'center', justifyContent: 'flex-end' }}>
         <View
           style={{
-            width: 15,
-            height: 11,
+            width: 14,
+            height: 10,
             borderTopLeftRadius: 8,
             borderTopRightRadius: 8,
             borderWidth: 2,
             borderColor: color,
             borderBottomWidth: 0,
-            alignItems: 'center',
           }}
-        >
-          <View style={{ width: 2.5, height: 5, backgroundColor: color, marginTop: 1 }} />
-        </View>
-        <View style={{ width: 20, height: 2.5, backgroundColor: color, borderRadius: 1 }} />
+        />
+        <View style={{ width: 18, height: 3, backgroundColor: color, borderRadius: 1.5 }} />
       </View>
     );
   }
 
   if (name === 'telemetry') {
-    // Multi-channel telemetry waveform bars
+    // 3-bar sensor level icon
     return (
       <View
         style={{
-          width: 22,
+          width: 20,
           height: 18,
           flexDirection: 'row',
           alignItems: 'flex-end',
           justifyContent: 'center',
-          gap: 2.5,
+          gap: 3,
         }}
       >
-        <View style={{ width: 3.5, height: 6, backgroundColor: color, borderRadius: 1 }} />
-        <View style={{ width: 3.5, height: 14, backgroundColor: color, borderRadius: 1 }} />
-        <View style={{ width: 3.5, height: 9, backgroundColor: color, borderRadius: 1 }} />
-        <View style={{ width: 3.5, height: 16, backgroundColor: color, borderRadius: 1 }} />
+        <View style={{ width: 4, height: 7, backgroundColor: color, borderRadius: 1 }} />
+        <View style={{ width: 4, height: 15, backgroundColor: color, borderRadius: 1 }} />
+        <View style={{ width: 4, height: 11, backgroundColor: color, borderRadius: 1 }} />
       </View>
     );
   }
 
   if (name === 'alerts') {
-    // Beacon shield/badge
+    // Alert triangle/diamond frame
     return (
-      <View style={{ width: 22, height: 18, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ width: 20, height: 18, alignItems: 'center', justifyContent: 'center' }}>
         <View
           style={{
-            width: 16,
-            height: 16,
-            borderRadius: 3,
+            width: 15,
+            height: 15,
+            borderRadius: 4,
             borderWidth: 2,
             borderColor: color,
             alignItems: 'center',
@@ -69,19 +65,12 @@ export function TabIcon({ name, color }) {
     );
   }
 
-  // Control dials (Settings)
+  // Settings sliders
   return (
-    <View style={{ width: 22, height: 18, justifyContent: 'space-around', paddingVertical: 1 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        <View style={{ flex: 1, height: 2, backgroundColor: color, borderRadius: 1 }} />
-        <View style={{ width: 5, height: 5, borderRadius: 2.5, backgroundColor: color, marginHorizontal: 1 }} />
-        <View style={{ width: 5, height: 2, backgroundColor: color, borderRadius: 1 }} />
-      </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        <View style={{ width: 5, height: 2, backgroundColor: color, borderRadius: 1 }} />
-        <View style={{ width: 5, height: 5, borderRadius: 2.5, backgroundColor: color, marginHorizontal: 1 }} />
-        <View style={{ flex: 1, height: 2, backgroundColor: color, borderRadius: 1 }} />
-      </View>
+    <View style={{ width: 20, height: 18, justifyContent: 'space-around', paddingVertical: 1 }}>
+      <View style={{ height: 2, backgroundColor: color, borderRadius: 1 }} />
+      <View style={{ height: 2, backgroundColor: color, borderRadius: 1, width: 14, alignSelf: 'flex-end' }} />
+      <View style={{ height: 2, backgroundColor: color, borderRadius: 1 }} />
     </View>
   );
 }
