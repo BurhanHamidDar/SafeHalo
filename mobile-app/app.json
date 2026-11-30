@@ -28,6 +28,7 @@
     },
     "plugins": [
       "expo-audio",
+      "./plugins/withCleartextTraffic",
       [
         "expo-splash-screen",
         {
