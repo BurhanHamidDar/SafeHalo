@@ -98,6 +98,34 @@ private:
   unsigned long lastAttemptMs_ = 0;
   char probeNote_[32] = "";
 
+  bool readReg8(uint8_t reg, uint8_t& val) {
+    Wire.beginTransmission(data_.address);
+    Wire.write(reg);
+    if (Wire.endTransmission(true) != 0) return false;
+    if (Wire.requestFrom(data_.address, (uint8_t)1) != 1) return false;
+    val = Wire.read();
+    return true;
+  }
+
+  bool readRawTemp20(uint32_t& raw20) {
+    Wire.beginTransmission(data_.address);
+    Wire.write((uint8_t)0xFA);
+    if (Wire.endTransmission(true) != 0) return false;
+    if (Wire.requestFrom(data_.address, (uint8_t)3) != 3) return false;
+    uint32_t msb = Wire.read();
+    uint32_t lsb = Wire.read();
+    uint32_t xlsb = Wire.read();
+    raw20 = (msb << 12) | (lsb << 4) | (xlsb >> 4);
+    return true;
+  }
+
+  bool reinitActiveSensor() {
+    if (data_.isBmp280) {
+      return bmp_.begin(data_.address, BMP280_CHIPID);
+    }
+    return bme_.begin(data_.address, &Wire);
+  }
+
   bool isPlausible(float tC, float hPct, float pHpa, bool checkHumidity) const {
     if (!isfinite(tC) || !isfinite(pHpa)) {
       return false;
@@ -118,6 +146,32 @@ private:
     if (Wire.endTransmission() != 0) {
       handleReadFailure(SENSOR_READ_ERROR);
       return;
+    }
+
+    // Detect post-brownout/wire-glitch reset: sensor drops to MODE_SLEEP (0xF4 bits 1:0 != 3)
+    // or reads unconverted reset sentinel 0x80000 (which computes a constant ~23.76 C).
+    uint8_t ctrlMeas = 0;
+    uint32_t rawT = 0;
+    if (!readReg8(0xF4, ctrlMeas) || !readRawTemp20(rawT)) {
+      handleReadFailure(SENSOR_READ_ERROR);
+      return;
+    }
+    if ((ctrlMeas & 0x03) != 0x03 || rawT == 0x80000UL) {
+      Serial.print(F("[WARN] ENV chip reset detected (ctrl=0x"));
+      Serial.print(ctrlMeas, HEX);
+      Serial.print(F(", rawT=0x"));
+      Serial.print(rawT, HEX);
+      Serial.println(F("); re-initializing"));
+      if (!reinitActiveSensor()) {
+        handleReadFailure(SENSOR_READ_ERROR);
+        return;
+      }
+      delay(50);
+      if (!readReg8(0xF4, ctrlMeas) || !readRawTemp20(rawT) ||
+          (ctrlMeas & 0x03) != 0x03 || rawT == 0x80000UL) {
+        handleReadFailure(SENSOR_DATA_INVALID);
+        return;
+      }
     }
 
     float tC = NAN;
