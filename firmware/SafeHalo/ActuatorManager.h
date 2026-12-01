@@ -86,21 +86,21 @@ public:
 
     switch (level) {
       case ALERT_EMERGENCY: {
-        // Fast red strobe + brutal rapid emergency yelp & dissonant industrial klaxon
+        // Fast red strobe + high-volume brutal rapid emergency yelp & resonant piezo klaxon
         bool ledPhase = ((elapsed % 250UL) < 125UL);
         unsigned long cycle = elapsed % 1500UL;
-        uint16_t freq = 620U;
+        uint16_t freq = 2200U;
         bool buzzOn = true;
         if (cycle < 750UL) {
-          // Three fast, sharp upward siren yelps (250ms each: 540 Hz -> 1480 Hz)
+          // Three fast, loud upward siren yelps in piezo peak band (1600 Hz -> 3600 Hz)
           unsigned long y = ((cycle % 250UL) / 25UL) * 25UL;
-          freq = 540U + (uint16_t)((940UL * y) / 225UL);
+          freq = 1600U + (uint16_t)((2000UL * y) / 225UL);
         } else {
-          // Harsh rapid alternating klaxon pulses (620 / 930 Hz) with sharp staccato cut
+          // Loud harsh alternating klaxon pulses (2200 / 3300 Hz) with sharp staccato cut
           unsigned long k = cycle - 750UL;
           unsigned long slot = k % 150UL;
           buzzOn = (slot < 120UL);
-          freq = (((k / 150UL) % 2UL) == 0UL) ? 620U : 930U;
+          freq = (((k / 150UL) % 2UL) == 0UL) ? 2200U : 3300U;
         }
         setRgb(ledPhase, false);
         setBuzzerRaw(buzzOn, freq);
