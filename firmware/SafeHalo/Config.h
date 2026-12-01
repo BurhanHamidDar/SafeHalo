@@ -41,9 +41,9 @@
 #define MPU6050_CAL_MIN_ACCEL_G    0.80f
 #define MPU6050_CAL_MAX_ACCEL_G    1.20f
 
-// Basic motion state thresholds (prototype observation only, NOT fall detection)
-#define MPU6050_STATIONARY_ACCEL_DELTA_G 0.12f
-#define MPU6050_STATIONARY_GYRO_DPS      8.0f
+// Basic motion state thresholds (accounts for ~1.08g sensor resting offset + head micro-sway)
+#define MPU6050_STATIONARY_ACCEL_DELTA_G 0.18f
+#define MPU6050_STATIONARY_GYRO_DPS      12.0f
 
 // MAX30102 optional sensor settings
 #define MAX30102_I2C_ADDRESS            0x57
@@ -62,14 +62,15 @@
 #define DEMO_CAUTION_HUMIDITY_HYST   5.0f
 #define DEMO_CAUTION_PERSIST_MS      4000UL
 
-// Prototype possible-fall / movement anomaly heuristic (NOT guaranteed fall detection)
-#define FALL_IMPACT_HIGH_G           1.45f
-#define FALL_FREEFALL_LOW_G          0.60f
-#define FALL_IMPACT_GYRO_DPS         85.0f
-#define FALL_IMPACT_ACCEL_DELTA_G    0.20f
+// Prototype possible-fall / movement anomaly heuristic (tuned for safe human simulation)
+#define FALL_IMPACT_HIGH_G           1.28f
+#define FALL_FREEFALL_LOW_G          0.72f
+#define FALL_IMPACT_GYRO_DPS         65.0f
+#define FALL_IMPACT_ACCEL_DELTA_G    0.12f
 #define FALL_MIN_TILT_COS            0.86f   // ~30 deg change vs pre-impact posture
 #define FALL_SETTLE_MS               800UL   // short settle before checking stillness
 #define FALL_STILL_CONFIRM_MS        2000UL  // stationary period after sudden movement
+#define FALL_STILL_GLITCH_MS         300UL   // tolerate brief breathing/twitch while lying still
 #define FALL_WAKE_CHECK_MS           6000UL  // local buzzer warning before escalating to app
 #define FALL_WAKE_MOVE_CANCEL_MS     1000UL  // sustained movement clears Stage 1 check-in
 #define FALL_COOLDOWN_MS             8000UL  // cooldown after clear/acknowledge

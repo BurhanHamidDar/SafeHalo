@@ -159,6 +159,7 @@ private:
   float preAx_ = 0.0f, preAy_ = 0.0f, preAz_ = 1.0f;
   unsigned long impactMs_ = 0;
   unsigned long stillStartMs_ = 0;
+  unsigned long briefMoveSinceMs_ = 0;
   unsigned long wakeCheckStartMs_ = 0;
   unsigned long moveResumeStartMs_ = 0;
   unsigned long cooldownUntilMs_ = 0;
@@ -249,6 +250,7 @@ private:
           preAz_ = hasGravityBaseline_ ? baseAz_ : mpu.accelZg;
           impactMs_ = nowMs;
           stillStartMs_ = 0;
+          briefMoveSinceMs_ = 0;
           fallState_ = FALL_POST_IMPACT_STILL_WAIT;
           Serial.print(F("[FALL] Sudden motion detected (|a|="));
           Serial.print(mpu.accelMagnitudeG, 2);
@@ -272,6 +274,7 @@ private:
         }
 
         if (isStationary) {
+          briefMoveSinceMs_ = 0;
           if (stillStartMs_ == 0) {
             stillStartMs_ = nowMs;
           } else if ((nowMs - stillStartMs_) >= FALL_STILL_CONFIRM_MS) {
@@ -295,7 +298,12 @@ private:
             }
           }
         } else {
-          stillStartMs_ = 0;
+          // Ignore tiny breathing/muscle twitches under FALL_STILL_GLITCH_MS
+          if (briefMoveSinceMs_ == 0) {
+            briefMoveSinceMs_ = nowMs;
+          } else if ((nowMs - briefMoveSinceMs_) > FALL_STILL_GLITCH_MS) {
+            stillStartMs_ = 0;
+          }
         }
         break;
       }
