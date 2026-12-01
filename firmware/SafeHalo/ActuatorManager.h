@@ -86,32 +86,44 @@ public:
 
     switch (level) {
       case ALERT_EMERGENCY: {
-        // Fast red strobe + distinctive dual-tone alarm (SOS or uncancelled fall)
+        // Fast red strobe + realistic low-to-mid ambulance / civil-defense siren wail sweep
         bool ledPhase = ((elapsed % 400UL) < 200UL);
-        bool buzzPhase = ((elapsed % 500UL) < 300UL);
-        uint16_t freq = ((elapsed % 1000UL) < 500UL) ? BUZZER_TONE_SOS_HZ : 3200U;
+        unsigned long cycle = elapsed % 2000UL;
+        // Quantize sweep steps to 30ms so ESP8266 tone() glides smoothly without stutter
+        unsigned long q = (cycle / 30UL) * 30UL;
+        uint16_t freq = BUZZER_TONE_SIREN_LOW_HZ;
+        uint16_t span = BUZZER_TONE_SIREN_HIGH_HZ - BUZZER_TONE_SIREN_LOW_HZ;
+        if (q < 900UL) {
+          freq = BUZZER_TONE_SIREN_LOW_HZ + (uint16_t)((span * q) / 900UL);
+        } else if (q < 1100UL) {
+          freq = BUZZER_TONE_SIREN_HIGH_HZ;
+        } else {
+          unsigned long fall = q - 1100UL;
+          freq = BUZZER_TONE_SIREN_HIGH_HZ - (uint16_t)((span * fall) / 900UL);
+        }
         setRgb(ledPhase, false);
-        setBuzzerRaw(buzzPhase, freq);
+        setBuzzerRaw(true, freq);
         ledStateStr_ = "red_emergency";
         break;
       }
 
       case ALERT_ANOMALY_CHECK: {
-        // Stage 1 wake check: alternating red/yellow flash + urgent double-beep every 1s
+        // Stage 1 wake check: alternating red/yellow flash + urgent low ambulance hi-lo yelp
         bool redPhase = ((elapsed % 500UL) < 250UL);
         bool greenPhase = !redPhase;
         unsigned long sub = elapsed % 1000UL;
-        bool buzzPhase = (sub < 140UL) || (sub >= 240UL && sub < 380UL);
+        bool buzzPhase = (sub < 160UL) || (sub >= 240UL && sub < 420UL);
+        uint16_t freq = (sub < 200UL) ? 560U : 780U;
         setRgb(redPhase, greenPhase);
-        setBuzzerRaw(buzzPhase, 3000U);
+        setBuzzerRaw(buzzPhase, freq);
         ledStateStr_ = "anomaly_wake_check";
         break;
       }
 
       case ALERT_CAUTION: {
-        // Yellow (Red + Green) pulse + short caution tone once every 4s
+        // Yellow (Red + Green) pulse + warm low caution chime once every 5s
         bool ledPhase = ((elapsed % 1000UL) < 800UL);
-        bool buzzPhase = ((elapsed % 4000UL) < 150UL);
+        bool buzzPhase = ((elapsed % 5000UL) < 160UL);
         setRgb(ledPhase, ledPhase);
         setBuzzerRaw(buzzPhase, BUZZER_TONE_CAUTION_HZ);
         ledStateStr_ = "yellow_caution";

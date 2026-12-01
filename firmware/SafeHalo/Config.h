@@ -84,9 +84,11 @@
 // tone() drives a square wave on I/O; keep DC polarity toggle via 'z' if swapped later.
 #define BUZZER_DEFAULT_USE_TONE      true
 #define BUZZER_DEFAULT_ACTIVE_LOW    true
-#define BUZZER_TONE_SOS_HZ           4000U
-#define BUZZER_TONE_CAUTION_HZ       2500U
-#define BUZZER_TONE_ISSUE_HZ         2000U
+#define BUZZER_TONE_SIREN_LOW_HZ     480U
+#define BUZZER_TONE_SIREN_HIGH_HZ    1080U
+#define BUZZER_TONE_SOS_HZ           780U
+#define BUZZER_TONE_CAUTION_HZ       620U
+#define BUZZER_TONE_ISSUE_HZ         520U
 #define RGB_ACTIVE_HIGH              true   // HW-478 4-pin B, R, G, - (common cathode)
 
 #endif // SAFEHALO_CONFIG_H
