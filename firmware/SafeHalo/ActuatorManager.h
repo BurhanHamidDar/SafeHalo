@@ -86,23 +86,24 @@ public:
 
     switch (level) {
       case ALERT_EMERGENCY: {
-        // Fast red strobe + realistic low-to-mid ambulance / civil-defense siren wail sweep
-        bool ledPhase = ((elapsed % 400UL) < 200UL);
-        unsigned long cycle = elapsed % 2000UL;
-        // Quantize sweep steps to 30ms so ESP8266 tone() glides smoothly without stutter
-        unsigned long q = (cycle / 30UL) * 30UL;
-        uint16_t freq = BUZZER_TONE_SIREN_LOW_HZ;
-        uint16_t span = BUZZER_TONE_SIREN_HIGH_HZ - BUZZER_TONE_SIREN_LOW_HZ;
-        if (q < 900UL) {
-          freq = BUZZER_TONE_SIREN_LOW_HZ + (uint16_t)((span * q) / 900UL);
-        } else if (q < 1100UL) {
-          freq = BUZZER_TONE_SIREN_HIGH_HZ;
+        // Fast red strobe + brutal rapid emergency yelp & dissonant industrial klaxon
+        bool ledPhase = ((elapsed % 250UL) < 125UL);
+        unsigned long cycle = elapsed % 1500UL;
+        uint16_t freq = 620U;
+        bool buzzOn = true;
+        if (cycle < 750UL) {
+          // Three fast, sharp upward siren yelps (250ms each: 540 Hz -> 1480 Hz)
+          unsigned long y = ((cycle % 250UL) / 25UL) * 25UL;
+          freq = 540U + (uint16_t)((940UL * y) / 225UL);
         } else {
-          unsigned long fall = q - 1100UL;
-          freq = BUZZER_TONE_SIREN_HIGH_HZ - (uint16_t)((span * fall) / 900UL);
+          // Harsh rapid alternating klaxon pulses (620 / 930 Hz) with sharp staccato cut
+          unsigned long k = cycle - 750UL;
+          unsigned long slot = k % 150UL;
+          buzzOn = (slot < 120UL);
+          freq = (((k / 150UL) % 2UL) == 0UL) ? 620U : 930U;
         }
         setRgb(ledPhase, false);
-        setBuzzerRaw(true, freq);
+        setBuzzerRaw(buzzOn, freq);
         ledStateStr_ = "red_emergency";
         break;
       }
